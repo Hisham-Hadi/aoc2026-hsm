@@ -1,0 +1,11 @@
+Part 1 was rather straight forward, I just wrote an n^3 loop. Not elegant, but it works for the size of input given.
+
+Part 2 was more of a challenge, as the steps could be any number deep. The first helpful insight was when I realised
+that I was navigating a tree, with achievable numbers being the nodes and buttons representing the edges. From there, 
+my first instinct was a DFS, where I keep going till I cross 9999 and then backtrack. I wrote code that recursively calls
+a function that applies all the keys on a given number. But this approach had a major flaw: I was getting into loops.
+For example, /8, *2, *2, *2.
+
+The crucial insight from this was that I must keep track of visited nodes. I switched to a BFS, with a queue, and a hashset
+of achieved numbers. The queue starts off with 0. A while loop pops the queue, applies each button to the number and puts any
+previously unachieved number into the queue. This way, I'm checking all possible numbers exactly once.

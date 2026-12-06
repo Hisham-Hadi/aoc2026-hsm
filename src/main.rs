@@ -1,6 +1,6 @@
 mod read_input;
 
-use std::{collections::HashSet, io::BufRead};
+use std::{collections::{HashSet, VecDeque}, io::BufRead};
 
 use read_input::read_input_bufreader;
 
@@ -18,40 +18,33 @@ fn main() {
                                            .map(|s| s.trim_matches(|c| c == '[' || c == ']'))
                                            .collect();
 
-        //println!("{:?}", buttons);                                
-        
-        //let mut achievable: HashSet<u32> = HashSet::new();
+        let mut queue: VecDeque<u32> = VecDeque::from([0]);
+        let mut achievable = HashSet::new();
+        achievable.insert(0);
+        let mut sum = 0;
 
-        apply_key(0, &buttons);
-
-        // let mut current_val = 0;
-        // while keysequence.len()>0 {
-        //     println!("{:?}", keysequence);
-            
-        //     if keysequence[last_index] < total_instr-1 {
-        //         keysequence[last_index] += 1;
-        //     } else {
-        //         keysequence.pop();
-        //     }
-        // }
-
-    }
-
-}
-
-fn apply_key(current_val: u32, buttons: &Vec<&str>) {
-    for button in &*buttons {
-        let new_val = process_key(button, current_val);
-        println!("applying key {} to current_val {}, got {}", button, current_val, new_val);
-        if new_val >= 10000 {
-            println!("it was above limit, stopping at previous value {}", current_val);
-        } else if new_val == current_val {
-            println!("No change, stopping at previous value {}", current_val);
-        } else {
-            apply_key(new_val, buttons);
+        while !queue.is_empty() {
+            let current_val = queue.pop_front().unwrap();
+            for button in &buttons {
+                let new_val = process_key(*button, current_val);
+                if new_val>9999 {continue;}
+                if let None = achievable.get(&new_val) {
+                    achievable.insert(new_val);
+                    sum += new_val;
+                    //println!("sum: {}", sum);
+                    if !queue.contains(&new_val) {
+                        queue.push_back(new_val);
+                    };
+                };
+            }
         }
+
+        println!("sum: {}", sum);
     }
+    
+
 }
+
 
 
 fn process_key(key: &str, current_val: u32) -> u32 {
