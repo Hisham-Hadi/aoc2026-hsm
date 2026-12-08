@@ -1,0 +1,18 @@
+I've written what is probably a criminally suboptimal algorithm. 
+
+How I define the middle of the grid will guide my algorithm. I thought of ways 
+to define middle based on the input style we have. What I came up with is this:
+
+From the inputs, I can count how many edges connect to each ID. Every internal
+node would have 4 edges, but everything on the edge of the grid would have less.
+From this, I can identify and remove the nodes on the edge. If I adjust the
+node edge counts as I do this, I can get the next set of edge nodes. In this
+way, I can peel off the grid like an onion until all I have is the middle ID.
+
+To help with the math, I assumed that all nodes have a self-edge, and 0 edges
+means the node is removed. I stop my loop when a single node remains with 1 
+edge.
+
+As I said, this must be suboptimal, but I decided that its more important that
+I solve the problem some way myself, than solve it in a good way after seeing a
+solution.
