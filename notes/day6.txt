@@ -16,3 +16,25 @@ edge.
 As I said, this must be suboptimal, but I decided that its more important that
 I solve the problem some way myself, than solve it in a good way after seeing a
 solution.
+
+
+======================= Approach 2 =============================================
+
+Found something better than the onion method. 
+
+1. First, parse the input into a "Node -> [Neighbours]" hashmap. 
+2. By looking at which nodes have only 2 neighbours, we can find the corners
+3. Start from a corner. The common neighbour of its two neighbours will be the 
+   corner of the next inner layer. See drawing below.
+4. Loop this from two corners till we converge on a point. That will be the middle
+
+            1 --- 2 --- 3 ---
+            |     |     |    
+            4 --- 5 --- 6 ---
+            |     |     |    
+            7 --- 8 --- 9 ---
+            |     |     |    
+
+* Corner = 1, neighbours = 2,4. Their common neighbour = 5
+* Corner = 5, neighbours = 6,8 (we keep track of neighbours seen in the prev iter),
+  their new common neighbour = 9. And so on.
