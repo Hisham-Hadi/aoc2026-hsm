@@ -38,3 +38,11 @@ Found something better than the onion method.
 * Corner = 1, neighbours = 2,4. Their common neighbour = 5
 * Corner = 5, neighbours = 6,8 (we keep track of neighbours seen in the prev iter),
   their new common neighbour = 9. And so on.
+
+
+  ===================== Part 2 ==================================================
+
+  I extended the above solution to just find all nodes whose neighbours have already
+  been found, and plot them on a grid. Since getting the transformed coords is just
+  a matter of implementing a math equation (see barycentric coordinates), I just did
+  it by hand rather than code it in.
