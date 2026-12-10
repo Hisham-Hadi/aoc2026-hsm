@@ -1,119 +1,139 @@
 mod read_input;
 
 use std::{collections::HashMap, io::BufRead};
-
 use read_input::read_input_bufreader;
-const GRID_SIZE: usize = 41;
+
+#[derive(Clone)]
+enum Step {
+    LOC(i32, i32),
+    MOVE(String, i32, i32),
+    MID(String, String)
+}
 
 fn main() {
 
-    let input_file = read_input_bufreader("day6.txt");
-    let mut registry: HashMap<u32, Vec<u32>> = HashMap::new();
-
+    let input_file = read_input_bufreader("day7.txt");
+    let mut registry: HashMap<String, Vec<Step>> = HashMap::new();
     for line in input_file.lines() {
         let input_string= match line {
             Ok(con) => con,
             Err(why) => panic!("reading line failed: {}", why), 
         };
+        
+        let (id, step) = parse_input(input_string);
 
-        let input_vec: Vec<u32> = input_string.split(|c| c==',' || c=='-')
-                                                .map(|s| s.parse::<u32>().unwrap())
-                                                .collect();
-    
-        let id1 = input_vec[0];
-        for id2 in &input_vec[1..] {
-            add_connection(id1, *id2, &mut registry);
-        }
+        let entry = registry.entry(id).or_insert(Vec::new());
+        (*entry).push(step);
     }
+    //println!("inputs ready");
 
-    let mut corners: [u32; 4] = [0, 0, 0, 0];
-    let mut index: usize = 0;
+    let entry = registry.get("SHOVEL").expect("missing entry");
+    let (x, y, found) = dfs_solve(&entry[0], &registry);
 
-    for (key, value) in &registry {
-        if (*value).len() == 2 {
-            corners[index] = *key;
-            index+=1;
-        }
+    println!("{} {} {}", x, y, found);
+}
+
+fn parse_input(str: String) -> (String, Step) {
+    if str.contains("is at") {
+        let vec= str.split(|c| c==' ' || c==',').collect::<Vec<&str>>();
+        let id0 = vec[0];
+        let x = vec[3].parse::<i32>().unwrap();
+        let y = vec[4].parse::<i32>().unwrap();
+        (String::from(id0), Step::LOC(x, y))
+    } else if str.contains("from"){
+        let vec= str.split(|c| c==' ' || c==',').collect::<Vec<&str>>();
+        let id0 = vec[0];
+        let id1 = vec[5];
+        let delta_x = vec[2].parse::<i32>().unwrap();
+        let delta_y = vec[3].parse::<i32>().unwrap();
+        (String::from(id0), Step::MOVE(String::from(id1), delta_x, delta_y))
+    } else if str.contains("between"){
+        let vec= str.split(|c| c==' ' || c==',').collect::<Vec<&str>>();
+        let id0 = vec[0];
+        let id1 = vec[3];
+        let id2 = vec[5];
+        (String::from(id0), Step::MID(String::from(id1), String::from(id2)))
+    } else {
+        panic!("weird input");
     }
-    println!("corners: {:?}", corners);
+}
 
-    let mut grid = [[0; GRID_SIZE]; GRID_SIZE];
-
-    // let's just get the outer layer done manually to make the problem uniform
-    let start = corners[0];
-    grid[0][0] = start;
-    grid[0][1] = registry.get(&start).expect("Node missing 1")[0];
-
-    let (mut curr, mut prev) = (grid[0][1], grid[0][0]);
-    for j in 2..GRID_SIZE {
-        grid[0][j] = find_edge_neighbour(&registry, curr, prev);
-        (prev, curr) = (curr, grid[0][j]);
-    }
-    for i in 1..GRID_SIZE {
-        grid[i][GRID_SIZE-1] = find_edge_neighbour(&registry, curr, prev);
-        (prev, curr) = (curr, grid[i][GRID_SIZE-1]);
-    }
-    for j in (0..GRID_SIZE-1).rev() {
-        grid[GRID_SIZE-1][j] = find_edge_neighbour(&registry, curr, prev);
-        (prev, curr) = (curr, grid[GRID_SIZE-1][j]);
-    }
-    for i in (1..GRID_SIZE-1).rev() {
-        grid[i][0] = find_edge_neighbour(&registry, curr, prev);
-        (prev, curr) = (curr, grid[i][0]);
-    }
-
-    // now every remaining point has 4 neighbours
-    for level in 1..GRID_SIZE {
-        for i in 1..level {
-            grid[i][level] = find_common_neighbour(&registry, grid[i][level-1], grid[i-1][level], grid[i-1][level-1]);
-            grid[level][i] = find_common_neighbour(&registry, grid[level][i-1], grid[level-1][i], grid[level-1][i-1]);
-
-            match grid[i][level] {
-                1 | 2 | 3 | 2026 => println!("{} is at {}, {}", grid[i][level], i, level),
-                _ => {}
+fn dfs_solve(step: &Step, registry: &HashMap<String, Vec<Step>>) -> (i32, i32, bool) {
+    match step {
+        Step::LOC(x, y) => {
+            // println!("Lucky! Found Loc({}, {})", x, y);
+            (*x, *y, true)
+        },
+        Step::MOVE(id1,x1 ,y1 ) => {
+            // println!("Processing Move({},{},{})", id1, x1, y1);
+            match registry.get(id1) {
+                Some(vec) => {
+                    for next_step in vec {
+                        // println!("found a step to follow");
+                        let (x2, y2, found) = dfs_solve(next_step, registry);
+                        if found {
+                            // println!("that step worked. x2,y2 = {},{}", x2, y2); 
+                            return (x1+x2, y1+y2, true);
+                        }
+                    }
+                    // println!("none of the steps worked");
+                    return (0, 0, false);
+                },
+                None => {
+                    // println!("found no steps to follow");
+                    return (0, 0, false); 
+                },
             }
-            match grid[level][i] {
-                1 | 2 | 3 | 2026 => println!("{} is at {}, {}", grid[level][i], level, i),
-                _ => {}
+        },
+        Step::MID(id1, id2 ) => {
+            // println!("Processing Mid({},{})", id1, id2);
+            let (mut x1, mut x2, mut y1, mut y2, mut found) = (0,0,0,0, false);
+            // println!("trying to resolve {}", id1);
+            match registry.get(id1) {
+                Some(vec) => {
+                    for next_step in vec {
+                        // println!("found a step to follow");
+                        (x1, y1, found) = dfs_solve(next_step, registry);
+                        if found {
+                            // println!("that step worked. x1,y1 = {},{}", x1, y1);  
+                            break;
+                        }
+                    }
+                    if !found {
+                        // println!("none of the steps worked");
+                        return (0, 0, false);
+                    }                    
+                },
+                None => { 
+                    // println!("found no steps to follow");
+                    return (0, 0, false); 
+                },
             }
-        }
-        grid[level][level] = find_common_neighbour(&registry, grid[level][level-1], grid[level-1][level], grid[level-1][level-1]);
+
+            // println!("trying to resolve {}", id2);
+            match registry.get(id2) {
+                Some(vec) => {
+                    for next_step in vec {
+                        // println!("found a step to follow");
+                        (x2, y2, found) = dfs_solve(next_step, registry);
+                        if found {
+                            // println!("that step worked. x2,y2 = {},{}", x2, y2); 
+                            break;
+                        }
+                    }
+                    if !found {
+                        // println!("none of the steps worked");
+                        return (0, 0, false);
+                    }
+                },
+                None => { 
+                    // println!("found no steps to follow");
+                    return (0, 0, false);
+                },
+            }
+
+            return ((x1+x2)/2, (y1+y2)/2, true);
+        },
     }
-
-}
-
-fn add_connection(id1: u32, id2: u32, registry: &mut HashMap<u32,Vec<u32>>) {
-    let id1_vec = (*registry).entry(id1).or_insert(Vec::new());
-    (*id1_vec).push(id2);
-
-    let id2_vec = (*registry).entry(id2).or_insert(Vec::new());
-    (*id2_vec).push(id1);
-}
-
-
-fn find_common_neighbour(registry: &HashMap<u32,Vec<u32>>, id1: u32, id2: u32, corner: u32) -> u32 {
-    let id1_vec = (*registry).get(&id1).expect("entry missing 2");
-    let id2_vec = (*registry).get(&id2).expect("entry missing 3");
-
-    for neighbour in id1_vec {
-        if *neighbour==corner { continue; } 
-        if id2_vec.contains(neighbour) {
-            return *neighbour;
-        }
-    }
-
-    return 0;
-}
-
-fn find_edge_neighbour (registry: &HashMap<u32,Vec<u32>>, id: u32, prev: u32) -> u32 {
-    let id_vec = (*registry).get(&id).expect("entry missing 4");
-    for elem in id_vec {
-        if registry.get(elem).expect("node missing 5").len() == 4 {continue;}
-        if *elem != prev {
-            return *elem
-        }
-    }
-
-    return 0;
 }
 

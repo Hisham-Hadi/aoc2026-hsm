@@ -1,0 +1,50 @@
+We're getting into the deep end. This problem took me a while and I'm only
+still at part 1.
+
+Used an enum for the input types. Thanks, Rust!
+
+After some time of thinking about the problem, I realised that what it is
+is a tree. I need to build a tree with the instructions to follow at each
+step, starting at SHOVEL=MID(C,MJ) at the top, right till we resolve each
+leg to a leaf LOC(X,Y) node.
+
+My first concern was whether there are multiple choices to follow from an
+instructions. So I quickly checked for unique IDs and to my disappointment
+found that it was less than the number of instructions. Meaning there are 
+multiple ways to go from some instructions.
+
+This means I don't (and probably can't) resolve my entire tree. Without these
+multiple choices, I could have traversed the tree till all leaf nodes are LOCs,
+as that would be required to solve the issue. Now, some nodes had options on
+which paths to follow, and some of them might never resolve.
+
+Turns out, with no external inputs, I came up with the AND-OR tree data structure
+on my own! After spending hours breaking my head over how to efficiently and 
+correctly represent this data structure, I checked online. I described the kind
+of data structure I had in mind to an AI chatbot, and it told me that it already
+exists and is called an AND-OR tree! I was quite excited that I had come up with
+it myself, although it was invented in the 1960s or so.
+
+Anyway, once I learnt that it already existed, I stopped reading and decided I
+should figure out the representation also myself, if I want to tell myself I
+really independently invented it. This pursuit cost me a few hours. In the end 
+I had come up with a few complex node structures, holding vectors of vectors of 
+children and all - probably suboptimal.
+
+But I couldn't pen the algorithm I had in mind. I was obsessed with avoiding 
+extra work, I was biased against a DFS. For an embarrasingly long time, I tried
+to make a working BFS, which culls alternate legs once a node with options is
+resolved on one path. This was not easy. The complex state management needed
+drove me nuts.
+
+After a few hours, I gave up, and just implemented a DFS. It does some extra work,
+in that it can possibly explore several dead paths to the end (theoretically),
+whereas most of the paths explored by the BFS-with-culling would actually be
+needed nodes (is what I feel from seeing the input). But yeah, a recursive
+DFS was so much easier to write, as recursion took care of the state management.
+I'm not a masochist, so I'll accept this trade-off.
+
+Alright, onto part 2!
+
+PS: Left my debug comments in, as they explain the algorithm too. 
+(Yes, println > debugger)
